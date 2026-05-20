@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="TradeJournal"/>
+<meta name="theme-color" content="#0a0a0f"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>Trade Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg0:#0a0a0f;--bg1:#111118;--bg2:#1a1a25;--bg3:#22222f;
+  --border:#2a2a3a;--purple:#6c63ff;--purple-dim:#3d3880;
+  --purple-glow:rgba(108,99,255,0.15);
+  --green:#10b981;--green-dim:rgba(16,185,129,0.12);
+  --red:#f43f5e;--red-dim:rgba(244,63,94,0.12);
+  --amber:#f59e0b;--amber-dim:rgba(245,158,11,0.12);
+  --text:#e8e8f0;--text2:#888899;--text3:#555566;
+  --safe-top:env(safe-area-inset-top);
+  --safe-bottom:env(safe-area-inset-bottom);
+}
+html,body{height:100%;background:var(--bg0);color:var(--text);font-family:'Syne',sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+mono,td,th,.mono{font-family:'JetBrains Mono',monospace}
+::-webkit-scrollbar{display:none}
+
+/* ── LAYOUT ── */
+#app{display:flex;flex-direction:column;height:100vh;height:-webkit-fill-available}
+.safe-top{padding-top:var(--safe-top)}
+
+/* ── LOGIN ── */
+#login{
+  position:fixed;inset:0;background:var(--bg0);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:100;padding-bottom:calc(var(--safe-bottom) + 20px);
+}
+.logo-tap{cursor:pointer;text-align:center}
+.logo{font-weight:800;font-size:34px;letter-spacing:-1px;color:var(--text)}
+.logo span{color:var(--purple)}
+.logo-sub{font-size:10px;letter-spacing:3px;color:var(--text3);margin-top:4px}
+.pin-dots{display:flex;gap:14px;margin:44px 0 28px}
+.dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--border);background:transparent;transition:all .2s}
+.dot.on{background:var(--purple);border-color:var(--purple);box-shadow:0 0 12px rgba(108,99,255,.5)}
+.dot.err{background:var(--red);border-color:var(--red)}
+.keypad{display:grid;grid-template-columns:repeat(3,76px);gap:10px}
+.key{
+  height:62px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+  color:var(--text);font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:500;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:all .12s;user-select:none;-webkit-user-select:none;
+}
+.key:active{transform:scale(.93);background:var(--purple-dim);border-color:var(--purple)}
+.key-empty{height:62px}
+.login-err{margin-top:18px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--red);opacity:0;transition:opacity .3s}
+.login-err.show{opacity:1}
+
+/* ── HEADER ── */
+.header{
+  background:var(--bg1);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 16px;padding-top:calc(var(--safe-top) + 10px);
+  flex-shrink:0;
+}
+.header-logo{font-weight:800;font-size:17px;letter-spacing:-.3px}
+.header-logo span{color:var(--purple)}
+.header-right{display:flex;align-items:center;gap:8px}
+.badge{
+  font-family:'JetBrains Mono',monospace;font-size:10px;
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:20px;padding:3px 10px;color:var(--text2);
+}
+.btn-sm{
+  font-size:10px;font-family:'Syne',sans-serif;font-weight:700;
+  background:transparent;border:1px solid var(--border);
+  border-radius:20px;padding:4px 10px;color:var(--text3);cursor:pointer;
+  letter-spacing:.5px;
+}
+.btn-sm:active{color:var(--red);border-color:var(--red)}
+.btn-icon{
+  width:30px;height:30px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-size:14px;
+}
+.btn-icon:active{background:var(--purple-glow);border-color:var(--purple)}
+
+/* ── TABS ── */
+.tabs{
+  display:flex;background:var(--bg1);border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  padding:10px 0;cursor:pointer;position:relative;
+  font-size:9px;letter-spacing:1px;text-transform:uppercase;
+  color:var(--text3);font-weight:700;gap:3px;
+}
+.tab.active{color:var(--purple)}
+.tab-icon{font-size:16px}
+.tab-bar{
+  position:absolute;bottom:0;left:20%;right:20%;
+  height:2px;background:var(--purple);border-radius:1px;
+  display:none;
+}
+.tab.active .tab-bar{display:block}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow:hidden;position:relative}
+.pane{
+  position:absolute;inset:0;overflow-y:auto;
+  padding:14px 14px calc(var(--safe-bottom) + 14px);
+  display:none;flex-direction:column;gap:12px;
+}
+.pane.active{display:flex}
+
+/* ── CARDS ── */
+.card{background:var(--bg1);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.card-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;border-bottom:1px solid var(--border);
+}
+.card-title{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text2);font-weight:700}
+.card-body{padding:14px}
+
+/* ── SUMMARY ── */
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border-radius:12px;overflow:hidden}
+.stat{background:var(--bg1);padding:12px 14px}
+.stat-label{font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);font-weight:700;margin-bottom:3px}
+.stat-val{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:600}
+.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}.dim{color:var(--text2)}
+
+/* ── FORM ── */
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.fg label{font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);font-weight:700}
+input,select{
+  background:var(--bg2);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;
+  padding:10px 12px;outline:none;width:100%;
+  -webkit-appearance:none;appearance:none;
+}
+input:focus,select:focus{border-color:var(--purple)}
+input::placeholder{color:var(--text3)}
+.row{display:flex;gap:10px}
+.row>.fg{flex:1}
+
+/* ── TOGGLE ── */
+.toggle{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.tog{
+  flex:1;padding:10px;text-align:center;font-size:11px;font-weight:700;
+  cursor:pointer;background:var(--bg2);color:var(--text3);transition:all .15s;
+  letter-spacing:.5px;
+}
+.tog.long{background:var(--green-dim);color:var(--green)}
+.tog.short{background:var(--red-dim);color:var(--red)}
+.tog.sel{background:var(--purple-glow);color:var(--purple)}
+
+/* ── CHIPS ── */
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+.chip{
+  padding:6px 12px;border-radius:20px;border:1px solid var(--border);
+  background:var(--bg2);font-size:11px;color:var(--text3);font-weight:600;
+  cursor:pointer;transition:all .15s;font-family:'Syne',sans-serif;
+}
+.chip.on{border-color:var(--purple);background:var(--purple-glow);color:var(--purple)}
+
+/* ── PREVIEW ── */
+.preview{
+  background:var(--bg0);border:1px solid var(--border);border-radius:8px;
+  padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:4px;
+}
+.pr{display:flex;justify-content:space-between;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text2)}
+.pr.big{color:var(--text);font-weight:700;font-size:13px}
+
+/* ── BUTTONS ── */
+.btn{
+  padding:12px;border-radius:8px;font-family:'Syne',sans-serif;
+  font-size:11px;font-weight:800;letter-spacing:1.5px;cursor:pointer;
+  border:none;text-transform:uppercase;width:100%;
+}
+.btn-primary{background:var(--purple);color:#fff}
+.btn-primary:active{background:#7b72ff}
+.btn-primary:disabled{background:var(--bg3);color:var(--text3)}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--text2)}
+.btn-ghost:active{border-color:var(--purple);color:var(--purple)}
+
+/* ── TRADE ROWS ── */
+.trade-row{padding:12px 0;border-bottom:1px solid rgba(42,42,58,.5)}
+.trade-row:last-child{border-bottom:none}
+.tr-top{display:flex;justify-content:space-between;align-items:flex-start}
+.tr-stock{font-size:15px;font-weight:700}
+.tr-meta{font-size:10px;color:var(--text3);margin-top:2px;font-family:'JetBrains Mono',monospace}
+.tr-pnl{font-size:14px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.status-badge{
+  display:inline-block;padding:2px 8px;border-radius:20px;
+  font-size:8px;font-weight:700;letter-spacing:1px;margin-top:3px;
+}
+.open-badge{background:var(--amber-dim);color:var(--amber)}
+.closed-badge{background:rgba(85,85,102,.15);color:var(--text3)}
+.tr-actions{display:flex;gap:6px;margin-top:8px}
+.act-btn{
+  padding:5px 12px;border-radius:6px;border:1px solid var(--border);
+  font-size:10px;font-weight:700;cursor:pointer;background:transparent;
+  color:var(--text2);font-family:'Syne',sans-serif;letter-spacing:.5px;
+}
+.act-btn:active{border-color:var(--purple);color:var(--purple)}
+.act-del{color:var(--text3);border-color:transparent}
+.act-del:active{color:var(--red);border-color:transparent}
+
+/* ── EMPTY ── */
+.empty{color:var(--text3);font-size:12px;text-align:center;padding:32px 0;font-family:'JetBrains Mono',monospace}
+
+/* ── MODAL ── */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);
+  z-index:200;display:flex;align-items:flex-end;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.modal-bg.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--bg1);border:1px solid var(--border);
+  border-radius:20px 20px 0 0;padding:24px;width:100%;
+  padding-bottom:calc(var(--safe-bottom) + 24px);
+  transform:translateY(20px);transition:transform .2s;max-height:90vh;overflow-y:auto;
+}
+.modal-bg.open .modal{transform:translateY(0)}
+.modal-title{font-size:16px;font-weight:800;margin-bottom:18px}
+.modal-actions{display:flex;gap:10px;margin-top:16px}
+.modal-actions .btn{flex:1}
+
+/* ── WEEK CARDS ── */
+.week-card{background:var(--bg1);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:10px}
+.week-head{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:14px;background:var(--bg2);cursor:pointer;
+}
+.week-label{font-size:14px;font-weight:700}
+.week-cap{font-size:10px;color:var(--text2);margin-top:2px;font-family:'JetBrains Mono',monospace}
+.week-body{display:none;padding:14px}
+.week-body.open{display:block}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.section-label{font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-weight:700}
+
+/* ── SETTLEMENT ── */
+.settlement{background:var(--bg0);border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:12px}
+.sett-title{font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-weight:700;margin-bottom:12px}
+.sett-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(42,42,58,.5)}
+.sett-row:last-child{border-bottom:none}
+.sett-label{font-size:11px;color:var(--text2);font-family:'JetBrains Mono',monospace}
+.sett-val{font-size:12px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.divider{height:1px;background:var(--border);margin:8px 0}
+.take-home{
+  background:var(--purple-glow);border:1px solid var(--purple-dim);
+  border-radius:8px;padding:12px;margin-top:10px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.take-home-label{font-size:11px;color:var(--text2)}
+.take-home-val{font-size:18px;font-weight:800;color:var(--purple);font-family:'JetBrains Mono',monospace}
+.debt-box{background:var(--amber-dim);border:1px solid rgba(245,158,11,.3);border-radius:8px;padding:10px;margin-top:8px;font-size:10px;color:var(--amber);line-height:1.6}
+
+/* ── BROKER CARDS ── */
+.broker-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.broker-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px}
+.broker-name{font-size:15px;font-weight:700;margin-bottom:6px}
+.broker-rate{font-size:10px;color:var(--text2);font-family:'JetBrains Mono',monospace;margin-bottom:2px}
+
+/* ── RESTORE MODAL ── */
+.backup-info{background:var(--bg2);border-radius:10px;padding:14px;margin-bottom:14px}
+.backup-ts{font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px;font-family:'JetBrains Mono',monospace}
+.backup-stats{display:flex;gap:8px;flex-wrap:wrap}
+.backup-stat{font-size:10px;background:var(--bg3);color:var(--text2);padding:3px 10px;border-radius:20px}
+.backup-warn{font-size:10px;color:var(--amber);margin-top:10px;line-height:1.6}
+
+/* ── ENTRY ROWS ── */
+.entry-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(42,42,58,.5)}
+.entry-row:last-child{border-bottom:none}
+.entry-broker{font-size:13px;font-weight:700}
+.entry-note{font-size:10px;color:var(--text3)}
+.entry-amount{font-size:13px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.type-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:8px;font-weight:700;letter-spacing:1px}
+.credit-badge{background:var(--green-dim);color:var(--green)}
+.debit-badge{background:var(--red-dim);color:var(--red)}
+.checkbox-row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-bottom:10px}
+.checkbox{width:20px;height:20px;border-radius:4px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px}
+.checkbox.on{background:var(--purple);border-color:var(--purple);color:#fff}
+
+/* ── INSTALL BANNER ── */
+#install-banner{
+  background:var(--purple-glow);border-bottom:1px solid var(--purple-dim);
+  padding:10px 16px;display:none;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+#install-banner.show{display:flex}
+.install-text{font-size:11px;color:var(--text2)}
+.install-btn{font-size:10px;font-weight:700;color:var(--purple);padding:4px 10px;border:1px solid var(--purple);border-radius:20px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="logo-tap" id="logo-tap">
+    <div class="logo">Trade<span>Journal</span></div>
+    <div class="logo-sub">PERSONAL LEDGER</div>
+  </div>
+  <div class="pin-dots" id="pin-dots">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  </div>
+  <div class="keypad">
+    <div class="key" onclick="pk('1')">1</div>
+    <div class="key" onclick="pk('2')">2</div>
+    <div class="key" onclick="pk('3')">3</div>
+    <div class="key" onclick="pk('4')">4</div>
+    <div class="key" onclick="pk('5')">5</div>
+    <div class="key" onclick="pk('6')">6</div>
+    <div class="key" onclick="pk('7')">7</div>
+    <div class="key" onclick="pk('8')">8</div>
+    <div class="key" onclick="pk('9')">9</div>
+    <div class="key-empty"></div>
+    <div class="key" onclick="pk('0')">0</div>
+    <div class="key" onclick="pd()">⌫</div>
+  </div>
+  <div class="login-err" id="login-err">Incorrect PIN</div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <!-- Install banner (shown if not installed as PWA) -->
+  <div id="install-banner">
+    <div class="install-text">Add to Home Screen for the best experience</div>
+    <div class="install-btn" onclick="dismissBanner()">Got it</div>
+  </div>
+
+  <div class="header safe-top">
+    <div class="header-logo">Trade<span>Journal</span></div>
+    <div class="header-right">
+      <div class="btn-icon" onclick="doBackup()" title="Backup">☁️</div>
+      <div class="badge" id="user-badge">—</div>
+      <button class="btn-sm" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('journal',this)">
+      <div class="tab-icon">📒</div>Journal<div class="tab-bar"></div>
+    </div>
+    <div class="tab" onclick="switchTab('ledger',this)">
+      <div class="tab-icon">⚖️</div>Ledger<div class="tab-bar"></div>
+    </div>
+    <div class="tab" onclick="switchTab('brokers',this)">
+      <div class="tab-icon">🏦</div>Brokers<div class="tab-bar"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- JOURNAL -->
+    <div class="pane active" id="pane-journal">
+      <div class="summary" id="summary"></div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-title">Log Trade</span></div>
+        <div class="card-body">
+          <div class="row">
+            <div class="fg"><label>Stock</label><input id="f-stock" placeholder="RELIANCE" oninput="this.value=this.value.toUpperCase();calcPreview()"/></div>
+            <div class="fg"><label>Date</label><input id="f-date" type="date" onchange="calcPreview()"/></div>
+          </div>
+          <div class="fg"><label>Direction</label>
+            <div class="toggle">
+              <div class="tog long" id="dir-long" onclick="setDir('long')">▲ Long</div>
+              <div class="tog" id="dir-short" onclick="setDir('short')">▼ Short</div>
+            </div>
+          </div>
+          <div class="fg"><label>Broker</label>
+            <div class="chips" id="broker-chips"></div>
+          </div>
+          <div class="fg"><label>Type</label>
+            <div class="toggle">
+              <div class="tog sel" id="type-intra" onclick="setType('intraday')">Intraday</div>
+              <div class="tog" id="type-deliv" onclick="setType('delivery')">Delivery</div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="fg"><label>Qty</label><input id="f-qty" type="number" placeholder="100" inputmode="numeric" oninput="calcPreview()"/></div>
+            <div class="fg"><label>Brokerage %</label><input id="f-brok" type="number" placeholder="0.00" step="0.001" inputmode="decimal" oninput="calcPreview()" style="color:var(--text2)"/></div>
+          </div>
+          <div class="row">
+            <div class="fg"><label>Buy Price</label><input id="f-buy" type="number" placeholder="—" step="0.01" inputmode="decimal" oninput="calcPreview()"/></div>
+            <div class="fg"><label>Sell Price</label><input id="f-sell" type="number" placeholder="—" step="0.01" inputmode="decimal" oninput="calcPreview()"/></div>
+          </div>
+          <div class="preview" id="calc-preview" style="display:none"></div>
+          <button class="btn btn-primary" id="save-btn" onclick="saveTrade()" disabled>Save Trade</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="card-title">Trade History</span></div>
+        <div class="card-body" id="trades-list"></div>
+      </div>
+    </div>
+
+    <!-- LEDGER -->
+    <div class="pane" id="pane-ledger">
+      <div class="card">
+        <div class="card-head"><span class="card-title">New Week</span></div>
+        <div class="card-body">
+          <div id="prev-capital-note" style="font-size:11px;color:var(--purple);margin-bottom:10px;font-style:italic;display:none"></div>
+          <div class="fg"><label>Week Label</label><input id="lw-label" placeholder="e.g. Jan 6–10"/></div>
+          <button class="btn btn-primary" onclick="addWeek()">Add Week</button>
+        </div>
+      </div>
+      <div id="weeks-list"></div>
+    </div>
+
+    <!-- BROKERS -->
+    <div class="pane" id="pane-brokers">
+      <div class="card">
+        <div class="card-head"><span class="card-title">Add Broker</span></div>
+        <div class="card-body">
+          <div class="fg"><label>Name</label><input id="b-name" placeholder="ZERODHA" oninput="this.value=this.value.toUpperCase()"/></div>
+          <div class="row">
+            <div class="fg"><label>Intraday %</label><input id="b-intra" type="number" placeholder="0.02" step="0.001" inputmode="decimal"/></div>
+            <div class="fg"><label>Delivery %</label><input id="b-deliv" type="number" placeholder="0.025" step="0.001" inputmode="decimal"/></div>
+          </div>
+          <div style="font-size:10px;color:var(--text3);margin-bottom:10px">Set both to 0 for no-brokerage broker. Applied per side.</div>
+          <button class="btn btn-primary" onclick="addBroker()">Add Broker</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Your Brokers</span></div>
+        <div class="card-body">
+          <div class="broker-grid" id="brokers-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CLOSE TRADE MODAL -->
+<div class="modal-bg" id="close-modal">
+  <div class="modal">
+    <div class="modal-title" id="close-modal-title">Close Position</div>
+    <div class="fg"><label id="close-price-label">Exit Price</label>
+      <input id="close-price" type="number" placeholder="Enter price" step="0.01" inputmode="decimal" oninput="calcClosePreview()"/>
+    </div>
+    <div class="preview" id="close-preview" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('close-modal')">Cancel</button>
+      <button class="btn btn-primary" id="close-confirm" onclick="confirmClose()" disabled>Close Trade</button>
+    </div>
+  </div>
+</div>
+
+<!-- LEDGER ENTRY MODAL -->
+<div class="modal-bg" id="entry-modal">
+  <div class="modal">
+    <div class="modal-title">Add Entry</div>
+    <input type="hidden" id="em-week-id"/>
+    <div class="fg"><label>Broker</label>
+      <div class="chips" id="em-broker-chips"></div>
+    </div>
+    <div class="fg"><label>Type</label>
+      <div class="toggle">
+        <div class="tog long" id="em-credit" onclick="setEntryType('credit')">Credit (they owe you)</div>
+        <div class="tog" id="em-debit" onclick="setEntryType('debit')">Debit (you owe them)</div>
+      </div>
+    </div>
+    <div class="checkbox-row" onclick="toggleFromCapital()">
+      <span style="font-size:12px;color:var(--text2)">Capital fronted this debit</span>
+      <div class="checkbox" id="from-cap-check"></div>
+    </div>
+    <div class="fg"><label>Amount (₹)</label><input id="em-amount" type="number" placeholder="e.g. 500000 for 5L" inputmode="numeric"/></div>
+    <div class="fg"><label>Note (optional)</label><input id="em-note" placeholder="e.g. Profit from F&O"/></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('entry-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEntry()">Add Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESTORE MODAL -->
+<div class="modal-bg" id="restore-modal">
+  <div class="modal">
+    <div class="modal-title">Restore Data</div>
+    <div id="restore-content"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('restore-modal')">Cancel</button>
+      <button class="btn btn-primary" id="restore-btn" onclick="doRestore()" style="display:none">Restore</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// DB — IndexedDB (works offline, persists across sessions, NOT cleared by iOS
+// unless device is critically low on storage)
+// ══════════════════════════════════════════════════════════════════════════════
+const DB_NAME = 'TradeJournal';
+const DB_VER  = 1;
+let _db = null;
+
+function openDB() {
+  if (_db) return Promise.resolve(_db);
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('brokers'))
+        db.createObjectStore('brokers', { keyPath: 'id', autoIncrement: true });
+      if (!db.objectStoreNames.contains('trades'))
+        db.createObjectStore('trades',  { keyPath: 'id', autoIncrement: true });
+      if (!db.objectStoreNames.contains('weeks'))
+        db.createObjectStore('weeks',   { keyPath: 'id', autoIncrement: true });
+      if (!db.objectStoreNames.contains('entries'))
+        db.createObjectStore('entries', { keyPath: 'id', autoIncrement: true });
+      if (!db.objectStoreNames.contains('meta'))
+        db.createObjectStore('meta',    { keyPath: 'key' });
+    };
+    req.onsuccess = e => { _db = e.target.result; res(_db); };
+    req.onerror   = e => rej(e);
+  });
+}
+
+function tx(store, mode = 'readonly') {
+  return _db.transaction(store, mode).objectStore(store);
+}
+
+function dbGetAll(store) {
+  return new Promise((res, rej) => {
+    const req = tx(store).getAll();
+    req.onsuccess = () => res(req.result);
+    req.onerror   = () => rej(req.error);
+  });
+}
+
+function dbGet(store, key) {
+  return new Promise((res, rej) => {
+    const req = tx(store).get(key);
+    req.onsuccess = () => res(req.result);
+    req.onerror   = () => rej(req.error);
+  });
+}
+
+function dbAdd(store, item) {
+  return new Promise((res, rej) => {
+    const req = tx(store, 'readwrite').add(item);
+    req.onsuccess = () => res(req.result);
+    req.onerror   = () => rej(req.error);
+  });
+}
+
+function dbPut(store, item) {
+  return new Promise((res, rej) => {
+    const req = tx(store, 'readwrite').put(item);
+    req.onsuccess = () => res(req.result);
+    req.onerror   = () => rej(req.error);
+  });
+}
+
+function dbDelete(store, key) {
+  return new Promise((res, rej) => {
+    const req = tx(store, 'readwrite').delete(key);
+    req.onsuccess = () => res(req.result);
+    req.onerror   = () => rej(req.error);
+  });
+}
+
+function dbClear(store) {
+  return new Promise((res, rej) => {
+    const req = tx(store, 'readwrite').clear();
+    req.onsuccess = () => res();
+    req.onerror   = () => rej(req.error);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════════════════
+const PINS = { '260910': { name: 'Parth', panic: false }, '049810': { name: 'Guest', panic: true } };
+let pinBuf = '', currentDir = 'long', currentType = 'intraday';
+let selectedBrokerId = null;
+let entryType = 'credit', entryBrokerId = null, entryBrokerName = null, fromCapital = false;
+let closingTrade = null;
+let brokers = [], trades = [], weeks = [], entriesMap = {};
+let tapCount = 0, tapTimer = null;
+let currentUser = null;
+
+// ══════════════════════════════════════════════════════════════════════════════
+// LOGIN
+// ══════════════════════════════════════════════════════════════════════════════
+function pk(k) {
+  if (pinBuf.length >= 6) return;
+  pinBuf += k;
+  updateDots();
+  if (pinBuf.length === 6) attemptLogin();
+}
+function pd() { pinBuf = pinBuf.slice(0,-1); updateDots(); }
+function updateDots(err=false) {
+  document.querySelectorAll('.dot').forEach((d,i) => {
+    d.className = 'dot' + (i < pinBuf.length ? (err?' err':' on') : '');
+  });
+}
+async function attemptLogin() {
+  const user = PINS[pinBuf];
+  if (!user) {
+    updateDots(true);
+    document.getElementById('login-err').classList.add('show');
+    navigator.vibrate?.([200]);
+    setTimeout(() => { pinBuf=''; updateDots(); document.getElementById('login-err').classList.remove('show'); }, 1000);
+    return;
+  }
+  if (user.panic) await wipeLocal();
+  currentUser = user.name;
+  pinBuf = '';
+  document.getElementById('user-badge').textContent = user.name;
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  await initApp();
+  autoBackupIfDue();
+}
+function logout() {
+  currentUser = null;
+  document.getElementById('login').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  pinBuf = ''; updateDots();
+}
+
+// Triple-tap logo → restore modal
+document.getElementById('logo-tap').addEventListener('click', () => {
+  tapCount++;
+  clearTimeout(tapTimer);
+  if (tapCount >= 3) { tapCount=0; openRestoreModal(); }
+  else tapTimer = setTimeout(() => tapCount=0, 700);
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════════════════════
+async function initApp() {
+  await openDB();
+  await seedBrokers();
+  document.getElementById('f-date').value = today();
+  await loadAll();
+}
+
+async function seedBrokers() {
+  const existing = await dbGetAll('brokers');
+  if (existing.length === 0) {
+    await dbAdd('brokers', { name:'ZR', intraday_rate:0.02, delivery_rate:0.025 });
+    await dbAdd('brokers', { name:'AB', intraday_rate:0.02, delivery_rate:0.02 });
+  }
+}
+
+async function loadAll() {
+  brokers = await dbGetAll('brokers');
+  trades  = await dbGetAll('trades');
+  trades.sort((a,b) => (a.status==='open'?0:1) - (b.status==='open'?0:1) || b.date.localeCompare(a.date));
+  weeks   = await dbGetAll('weeks');
+  weeks.sort((a,b) => b.id - a.id);
+  entriesMap = {};
+  for (const w of weeks) {
+    entriesMap[w.id] = await dbGetAll('entries').then(all => all.filter(e => e.week_id === w.id));
+  }
+  renderAll();
+}
+
+function renderAll() {
+  renderSummary();
+  renderBrokerChips();
+  renderTrades();
+  renderBrokersList();
+  renderWeeks();
+  updatePrevCapitalNote();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════════════════════════════════════
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('pane-'+name).classList.add('active');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// BROKERS
+// ══════════════════════════════════════════════════════════════════════════════
+function renderBrokerChips() {
+  const c = document.getElementById('broker-chips');
+  c.innerHTML = `<div class="chip ${selectedBrokerId===null?'on':''}" onclick="selBroker(null)">None</div>`;
+  brokers.forEach(b => {
+    c.innerHTML += `<div class="chip ${selectedBrokerId===b.id?'on':''}" onclick="selBroker(${b.id})">${b.name}</div>`;
+  });
+}
+function selBroker(id) {
+  selectedBrokerId = id;
+  renderBrokerChips();
+  autofillBrokerage();
+  calcPreview();
+}
+function autofillBrokerage() {
+  if (selectedBrokerId === null) { document.getElementById('f-brok').value=''; return; }
+  const b = brokers.find(x => x.id === selectedBrokerId);
+  if (b) document.getElementById('f-brok').value = currentType==='intraday' ? b.intraday_rate : b.delivery_rate;
+}
+function renderBrokersList() {
+  const g = document.getElementById('brokers-grid');
+  if (!brokers.length) { g.innerHTML='<div class="empty">No brokers yet</div>'; return; }
+  g.innerHTML = brokers.map(b => `
+    <div class="broker-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div class="broker-name">${b.name}</div>
+        <span onclick="deleteBroker(${b.id})" style="color:var(--red);font-size:16px;cursor:pointer">✕</span>
+      </div>
+      <div class="broker-rate">Intraday: ${b.intraday_rate}%</div>
+      <div class="broker-rate">Delivery: ${b.delivery_rate}%</div>
+    </div>
+  `).join('');
+}
+async function addBroker() {
+  const name  = document.getElementById('b-name').value.trim();
+  const intra = parseFloat(document.getElementById('b-intra').value)||0;
+  const deliv = parseFloat(document.getElementById('b-deliv').value)||0;
+  if (!name) { alert('Enter broker name'); return; }
+  await dbAdd('brokers', { name, intraday_rate:intra, delivery_rate:deliv });
+  document.getElementById('b-name').value='';
+  document.getElementById('b-intra').value='';
+  document.getElementById('b-deliv').value='';
+  await loadAll(); toast('Broker added');
+}
+async function deleteBroker(id) {
+  if (!confirm('Delete this broker?')) return;
+  await dbDelete('brokers', id);
+  if (selectedBrokerId===id) selectedBrokerId=null;
+  await loadAll(); toast('Broker removed');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TRADE FORM
+// ══════════════════════════════════════════════════════════════════════════════
+function setDir(d) {
+  currentDir=d;
+  document.getElementById('dir-long').className  = 'tog'+(d==='long'?' long':'');
+  document.getElementById('dir-short').className = 'tog'+(d==='short'?' short':'');
+  calcPreview();
+}
+function setType(t) {
+  currentType=t;
+  document.getElementById('type-intra').className = 'tog'+(t==='intraday'?' sel':'');
+  document.getElementById('type-deliv').className = 'tog'+(t==='delivery'?' sel':'');
+  autofillBrokerage(); calcPreview();
+}
+
+function calcVals(buy, sell, qty, rate, dir) {
+  const r = (rate||0)/100;
+  const effBuy  = buy  != null ? buy  + buy*r  : null;
+  const effSell = sell != null ? sell - sell*r : null;
+  let pps=null, tpnl=null, tbrok=null;
+  if (effBuy!=null && effSell!=null) {
+    pps   = dir==='long' ? effSell-effBuy : effBuy-effSell;
+    tpnl  = pps*qty;
+    tbrok = ((buy!=null?buy*r:0)+(sell!=null?sell*r:0))*qty;
+  }
+  return {effBuy,effSell,pps,tpnl,tbrok};
+}
+
+function calcPreview() {
+  const buy  = parseFloat(document.getElementById('f-buy').value)||null;
+  const sell = parseFloat(document.getElementById('f-sell').value)||null;
+  const qty  = parseInt(document.getElementById('f-qty').value)||null;
+  const rate = parseFloat(document.getElementById('f-brok').value)||0;
+  const prev = document.getElementById('calc-preview');
+  checkSave();
+  if (!qty||(buy==null&&sell==null)){prev.style.display='none';return;}
+  const v = calcVals(buy,sell,qty,rate,currentDir);
+  prev.style.display='flex';
+  let html='';
+  if (v.effBuy  !=null) html+=pr('Eff. Buy','₹'+fmt(v.effBuy));
+  if (v.effSell !=null) html+=pr('Eff. Sell','₹'+fmt(v.effSell));
+  if (v.tbrok   >0)     html+=pr('Brokerage','−₹'+fmt(v.tbrok));
+  if (v.tpnl!=null) {
+    const c=v.tpnl>=0?'var(--green)':'var(--red)';
+    html+=`<div class="pr big" style="color:${c}"><span>Net P&L</span><span>${v.tpnl>=0?'+':''}₹${fmt(Math.abs(v.tpnl))}</span></div>`;
+  } else html+=`<div class="pr" style="color:var(--amber)"><span>Open position</span></div>`;
+  prev.innerHTML=html;
+}
+function pr(l,v){return`<div class="pr"><span>${l}</span><span>${v}</span></div>`}
+function checkSave() {
+  const stock=document.getElementById('f-stock').value.trim();
+  const qty=parseInt(document.getElementById('f-qty').value);
+  const buy=parseFloat(document.getElementById('f-buy').value);
+  const sell=parseFloat(document.getElementById('f-sell').value);
+  const ok = stock && qty>0 && (currentDir==='long'?!isNaN(buy):!isNaN(sell));
+  document.getElementById('save-btn').disabled=!ok;
+}
+async function saveTrade() {
+  const buy  = parseFloat(document.getElementById('f-buy').value)||null;
+  const sell = parseFloat(document.getElementById('f-sell').value)||null;
+  const qty  = parseInt(document.getElementById('f-qty').value);
+  const rate = parseFloat(document.getElementById('f-brok').value)||0;
+  const v    = calcVals(buy,sell,qty,rate,currentDir);
+  const isOpen = (currentDir==='long'&&sell==null)||(currentDir==='short'&&buy==null);
+  const broker = brokers.find(b=>b.id===selectedBrokerId);
+  await dbAdd('trades', {
+    stock: document.getElementById('f-stock').value.trim().toUpperCase(),
+    date:  document.getElementById('f-date').value||today(),
+    broker_id: selectedBrokerId, broker_name: broker?.name||null,
+    trade_type: currentType, direction: currentDir,
+    status: isOpen?'open':'closed', qty,
+    buy_price:buy, sell_price:sell,
+    effective_buy:v.effBuy, effective_sell:v.effSell,
+    pnl_per_share:v.pps, total_pnl:v.tpnl, total_brokerage:v.tbrok,
+    created_at: new Date().toISOString(),
+  });
+  resetForm(); await loadAll(); toast('Trade saved');
+}
+function resetForm() {
+  ['f-stock','f-qty','f-buy','f-sell'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-date').value=today();
+  document.getElementById('f-brok').value='';
+  document.getElementById('calc-preview').style.display='none';
+  selectedBrokerId=null; currentDir='long'; currentType='intraday';
+  setDir('long'); setType('intraday'); renderBrokerChips();
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SUMMARY + TRADES
+// ══════════════════════════════════════════════════════════════════════════════
+function renderSummary() {
+  const closed = trades.filter(t=>t.status==='closed');
+  const open   = trades.filter(t=>t.status==='open');
+  const pnl    = closed.reduce((s,t)=>s+(t.total_pnl||0),0);
+  const brok   = closed.reduce((s,t)=>s+(t.total_brokerage||0),0);
+  const win    = closed.filter(t=>(t.total_pnl||0)>0).length;
+  const loss   = closed.filter(t=>(t.total_pnl||0)<0).length;
+  const pc     = pnl>=0?'green':pnl<0?'red':'dim';
+  document.getElementById('summary').innerHTML=`
+    <div class="stat"><div class="stat-label">Realised P&L</div><div class="stat-val ${pc}">${pnl>=0?'+':''}${fmtL(pnl)}</div></div>
+    <div class="stat"><div class="stat-label">Brokerage</div><div class="stat-val dim">${fmtL(brok)}</div></div>
+    <div class="stat"><div class="stat-label">Open</div><div class="stat-val amber">${open.length}</div></div>
+    <div class="stat"><div class="stat-label">W / L</div><div class="stat-val">${win} / ${loss}</div></div>
+  `;
+}
+function renderTrades() {
+  const el = document.getElementById('trades-list');
+  if (!trades.length){el.innerHTML='<div class="empty">No trades yet</div>';return;}
+  el.innerHTML = trades.map(t=>{
+    const pc = t.total_pnl>0?'var(--green)':t.total_pnl<0?'var(--red)':'var(--text)';
+    const dc = t.direction==='long'?'var(--green)':'var(--red)';
+    return`<div class="trade-row">
+      <div class="tr-top">
+        <div>
+          <div class="tr-stock">${t.stock}</div>
+          <div class="tr-meta">${t.date} · ${t.broker_name||'No Broker'} · ${t.trade_type}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="tr-pnl" style="color:${pc}">${t.total_pnl!=null?(t.total_pnl>=0?'+':'')+'₹'+fmt(Math.abs(t.total_pnl)):'—'}</div>
+          <span class="status-badge ${t.status==='open'?'open-badge':'closed-badge'}">${t.status.toUpperCase()}</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:3px;align-items:center">
+        <span style="font-size:10px;font-weight:700;color:${dc}">${t.direction==='long'?'▲':'▼'} ${t.direction.toUpperCase()}</span>
+        <span class="tr-meta">Qty: ${t.qty}</span>
+        ${t.buy_price!=null?`<span class="tr-meta">B: ₹${fmt(t.buy_price)}</span>`:''}
+        ${t.sell_price!=null?`<span class="tr-meta">S: ₹${fmt(t.sell_price)}</span>`:''}
+      </div>
+      <div class="tr-actions">
+        ${t.status==='open'?`<button class="act-btn" onclick="openCloseModal(${t.id})">Close</button>`:''}
+        <button class="act-btn act-del" onclick="deleteTrade(${t.id})">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CLOSE TRADE
+// ══════════════════════════════════════════════════════════════════════════════
+function openCloseModal(id) {
+  closingTrade = trades.find(t=>t.id===id);
+  if (!closingTrade) return;
+  document.getElementById('close-modal-title').textContent=`Close — ${closingTrade.stock}`;
+  document.getElementById('close-price-label').textContent=closingTrade.direction==='long'?'Sell Price':'Buy Price';
+  document.getElementById('close-price').value='';
+  document.getElementById('close-preview').style.display='none';
+  document.getElementById('close-confirm').disabled=true;
+  openModal('close-modal');
+}
+function calcClosePreview() {
+  const price=parseFloat(document.getElementById('close-price').value);
+  const prev=document.getElementById('close-preview');
+  if (!price||!closingTrade){prev.style.display='none';document.getElementById('close-confirm').disabled=true;return;}
+  const buy  = closingTrade.direction==='long' ? closingTrade.buy_price : price;
+  const sell = closingTrade.direction==='short'? closingTrade.sell_price: price;
+  const b    = brokers.find(x=>x.id===closingTrade.broker_id);
+  const rate = b?(closingTrade.trade_type==='intraday'?b.intraday_rate:b.delivery_rate):0;
+  const v    = calcVals(buy,sell,closingTrade.qty,rate,closingTrade.direction);
+  closingTrade._cv={...v,buy,sell};
+  prev.style.display='flex';
+  const c=v.tpnl>=0?'var(--green)':'var(--red)';
+  prev.innerHTML=
+    (v.effBuy!=null?pr('Eff. Buy','₹'+fmt(v.effBuy)):'')+
+    (v.effSell!=null?pr('Eff. Sell','₹'+fmt(v.effSell)):'')+
+    (v.tbrok>0?pr('Brokerage','−₹'+fmt(v.tbrok)):'')+
+    (v.tpnl!=null?`<div class="pr big" style="color:${c}"><span>Net P&L</span><span>${v.tpnl>=0?'+':''}₹${fmt(Math.abs(v.tpnl))}</span></div>`:'');
+  document.getElementById('close-confirm').disabled=!v.tpnl;
+}
+async function confirmClose() {
+  if (!closingTrade?._cv) return;
+  const cv=closingTrade._cv;
+  const updated={...closingTrade,status:'closed',sell_price:cv.sell,
+    effective_buy:cv.effBuy,effective_sell:cv.effSell,
+    pnl_per_share:cv.pps,total_pnl:cv.tpnl,total_brokerage:cv.tbrok};
+  await dbPut('trades',updated);
+  closeModal('close-modal'); await loadAll(); toast(`${closingTrade.stock} closed`);
+}
+async function deleteTrade(id) {
+  if (!confirm('Delete this trade?')) return;
+  await dbDelete('trades',id); await loadAll(); toast('Trade deleted');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// LEDGER
+// ══════════════════════════════════════════════════════════════════════════════
+function getLastWeekCapital() {
+  if (!weeks.length) return null;
+  const last    = weeks[0];
+  const entries = entriesMap[last.id]||[];
+  const s       = calcSettlement(last.capital, last.capital_debt||0, entries);
+  return s.newCapital;
+}
+function updatePrevCapitalNote() {
+  const note=document.getElementById('prev-capital-note');
+  const prev=getLastWeekCapital();
+  if (prev!=null){note.style.display='block';note.textContent=`↳ Auto-capital from last week: ${fmtL(prev)}`;}
+  else note.style.display='none';
+}
+async function addWeek() {
+  const label=document.getElementById('lw-label').value.trim();
+  if (!label){alert('Enter week label');return;}
+  const capital=getLastWeekCapital()??0;
+  await dbAdd('weeks',{week_label:label,capital,capital_debt:0,created_at:new Date().toISOString()});
+  document.getElementById('lw-label').value='';
+  await loadAll(); toast('Week added');
+}
+async function deleteWeek(id) {
+  if (!confirm('Delete week and all entries?')) return;
+  const all=await dbGetAll('entries');
+  for (const e of all.filter(e=>e.week_id===id)) await dbDelete('entries',e.id);
+  await dbDelete('weeks',id); await loadAll(); toast('Week deleted');
+}
+function toggleWeek(id) {
+  const body=document.getElementById('wb-'+id);
+  const chev=document.getElementById('wc-'+id);
+  const open=body.classList.toggle('open');
+  chev.textContent=open?'▲':'▼';
+}
+function renderWeeks() {
+  const el=document.getElementById('weeks-list');
+  if (!weeks.length){el.innerHTML='<div class="empty">No weeks yet</div>';return;}
+  el.innerHTML=weeks.map(w=>{
+    const entries=entriesMap[w.id]||[];
+    const s=calcSettlement(w.capital,w.capital_debt||0,entries);
+    const nc=s.netPnl>=0?'var(--green)':'var(--red)';
+    return`<div class="week-card">
+      <div class="week-head" onclick="toggleWeek(${w.id})">
+        <div>
+          <div class="week-label">${w.week_label}</div>
+          <div class="week-cap">Capital: ${fmtL(w.capital)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="text-align:right">
+            <div style="font-size:13px;font-weight:700;color:${nc};font-family:'JetBrains Mono',monospace">${s.netPnl>=0?'+':''}${fmtL(s.netPnl)}</div>
+            <div style="font-size:9px;color:var(--text3)">net P&L</div>
+          </div>
+          <span onclick="event.stopPropagation();deleteWeek(${w.id})" style="color:var(--red);font-size:18px;cursor:pointer;padding:0 4px">✕</span>
+          <span id="wc-${w.id}" style="color:var(--text3)">▼</span>
+        </div>
+      </div>
+      <div class="week-body" id="wb-${w.id}">
+        <div class="section-head">
+          <span class="section-label">Entries</span>
+          <button class="btn-sm" onclick="openEntryModal(${w.id})" style="color:var(--text2)">+ Add</button>
+        </div>
+        ${renderEntries(entries,w.id)}
+        ${entries.length?renderSettlement(w,entries,s):''}
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderEntries(entries,wid) {
+  if (!entries.length) return '<div class="empty" style="padding:12px 0">No entries yet</div>';
+  return entries.map(e=>`
+    <div class="entry-row">
+      <div>
+        <div class="entry-broker">${e.broker_name}</div>
+        ${e.note?`<div class="entry-note">${e.note}</div>`:''}
+        ${e.from_capital?'<div style="color:var(--amber);font-size:10px">fronted by capital</div>':''}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="type-badge ${e.type==='credit'?'credit-badge':'debit-badge'}">${e.type.toUpperCase()}</span>
+        <span class="entry-amount" style="color:${e.type==='credit'?'var(--green)':'var(--red)'}">${e.type==='credit'?'+':'−'}${fmtL(e.amount)}</span>
+        <span onclick="deleteEntry(${e.id})" style="color:var(--text3);font-size:16px;cursor:pointer">✕</span>
+      </div>
+    </div>
+  `).join('');
+}
+function renderSettlement(w,entries,s) {
+  const rows=s.brokerRows.map(r=>{
+    if (r.net===0) return'';
+    const action=r.net<0
+      ?`<span style="color:var(--red)">→ Pay ${fmtL(Math.abs(r.net))}</span>`
+      :`<span style="color:var(--green)">← Receive ${fmtL(r.net)}${r.pocket<r.net?`<br><span style="color:var(--text3);font-size:10px">${fmtL(r.net-r.pocket)} repays capital</span>`:''}</span>`;
+    return`<div class="sett-row"><span class="sett-label">${r.broker}</span><div style="text-align:right;font-size:12px;font-weight:700">${action}</div></div>`;
+  }).join('');
+  return`<div class="settlement">
+    <div class="sett-title">Settlement</div>
+    ${rows}
+    <div class="divider"></div>
+    <div class="sett-row"><span class="sett-label">Capital fronted</span><span class="sett-val red">${fmtL(s.capitalPays)}</span></div>
+    <div class="sett-row"><span class="sett-label">Capital repaid</span><span class="sett-val green">${fmtL(s.capitalRepaid)}</span></div>
+    ${(w.capital_debt||0)>0?`<div class="sett-row"><span class="sett-label">Prev. debt</span><span class="sett-val amber">${fmtL(w.capital_debt)}</span></div>`:''}
+    <div class="divider"></div>
+    <div class="sett-row"><span class="sett-label">→ Your pocket</span><span class="sett-val" style="color:var(--purple)">${fmtL(s.toPocket)}</span></div>
+    <div class="take-home">
+      <span class="take-home-label">Next week's capital</span>
+      <span class="take-home-val">${fmtL(s.newCapital)}</span>
+    </div>
+    ${s.newCapitalDebt>0?`<div class="debt-box">⚠ Capital still owed: ${fmtL(s.newCapitalDebt)}<br>When open positions close profitably, repay capital first.</div>`:''}
+  </div>`;
+}
+function calcSettlement(capital,capitalDebt,entries) {
+  const byBroker={};
+  entries.forEach(e=>{
+    if (!byBroker[e.broker_name]) byBroker[e.broker_name]={credit:0,debit:0};
+    if (e.type==='credit') byBroker[e.broker_name].credit+=e.amount;
+    else byBroker[e.broker_name].debit+=e.amount;
+  });
+  let capitalPays=0,capitalRepaid=0,toPocket=0;
+  const brokerRows=Object.entries(byBroker).map(([broker,v])=>{
+    const net=v.credit-v.debit;
+    let pocket=0;
+    if (net<0) capitalPays+=Math.abs(net);
+    else if (net>0) {
+      const repay=Math.min(net,capitalDebt+capitalPays);
+      capitalRepaid+=repay; pocket=net-repay; toPocket+=pocket;
+    }
+    return{broker,net,credit:v.credit,debit:v.debit,pocket};
+  });
+  const netPnl=Object.values(byBroker).reduce((s,v)=>s+v.credit-v.debit,0);
+  const newCapital=capital+(capitalRepaid-capitalPays);
+  const newCapitalDebt=Math.max(0,(capitalDebt+capitalPays)-capitalRepaid);
+  return{brokerRows,capitalPays,capitalRepaid,toPocket,newCapital,newCapitalDebt,netPnl};
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// LEDGER ENTRY MODAL
+// ══════════════════════════════════════════════════════════════════════════════
+function openEntryModal(weekId) {
+  document.getElementById('em-week-id').value=weekId;
+  entryType='credit'; entryBrokerId=null; entryBrokerName=null; fromCapital=false;
+  document.getElementById('em-amount').value='';
+  document.getElementById('em-note').value='';
+  document.getElementById('em-credit').className='tog long';
+  document.getElementById('em-debit').className='tog';
+  document.getElementById('from-cap-check').className='checkbox';
+  document.getElementById('from-cap-check').textContent='';
+  // Broker chips
+  const chips=document.getElementById('em-broker-chips');
+  chips.innerHTML=brokers.map(b=>
+    `<div class="chip" onclick="selEntryBroker(${b.id},'${b.name}')">${b.name}</div>`
+  ).join('')+`<div class="chip" onclick="selEntryBroker('capital','Capital')">Capital</div>`;
+  openModal('entry-modal');
+}
+function selEntryBroker(id,name) {
+  entryBrokerId=id; entryBrokerName=name;
+  document.querySelectorAll('#em-broker-chips .chip').forEach(c=>{
+    c.classList.toggle('on', c.textContent===name);
+  });
+}
+function setEntryType(t) {
+  entryType=t;
+  document.getElementById('em-credit').className='tog'+(t==='credit'?' long':'');
+  document.getElementById('em-debit').className='tog'+(t==='debit'?' short':'');
+}
+function toggleFromCapital() {
+  fromCapital=!fromCapital;
+  const el=document.getElementById('from-cap-check');
+  el.className='checkbox'+(fromCapital?' on':'');
+  el.textContent=fromCapital?'✓':'';
+}
+async function saveEntry() {
+  const weekId=document.getElementById('em-week-id').value;
+  const amount=parseFloat(document.getElementById('em-amount').value);
+  const note  =document.getElementById('em-note').value.trim();
+  if (!entryBrokerName||!amount){alert('Select broker and enter amount');return;}
+  await dbAdd('entries',{
+    week_id:parseInt(weekId), broker_id:entryBrokerId,
+    broker_name:entryBrokerName, amount, type:entryType,
+    note, from_capital:fromCapital, created_at:new Date().toISOString(),
+  });
+  closeModal('entry-modal'); await loadAll(); toast('Entry added');
+}
+async function deleteEntry(id) {
+  await dbDelete('entries',id); await loadAll(); toast('Entry removed');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// BACKUP — localStorage (separate from IndexedDB, survives panic wipe)
+// Panic wipe clears IndexedDB only. Backup lives in localStorage.
+// ══════════════════════════════════════════════════════════════════════════════
+const BK_KEY  = 'tj_bk_v2';
+const BK_META = 'tj_bk_meta';
+
+async function createBackup() {
+  const all_entries=await dbGetAll('entries');
+  const payload={
+    _v:2, _ts:new Date().toISOString(),
+    brokers:await dbGetAll('brokers'),
+    trades:await dbGetAll('trades'),
+    weeks:await dbGetAll('weeks'),
+    entries:all_entries,
+  };
+  localStorage.setItem(BK_KEY, JSON.stringify(payload));
+  localStorage.setItem(BK_META, JSON.stringify({
+    timestamp:payload._ts,
+    brokerCount:payload.brokers.length,
+    tradeCount:payload.trades.length,
+    weekCount:payload.weeks.length,
+  }));
+  return payload._ts;
+}
+
+async function doBackup() {
+  const ts=await createBackup();
+
+  // Offer iCloud save via share sheet
+  const json=localStorage.getItem(BK_KEY);
+  const blob=new Blob([json],{type:'application/json'});
+  const file=new File([blob],'appstate_cache_v2.json',{type:'application/json'});
+  if (navigator.share && navigator.canShare({files:[file]})) {
+    try {
+      await navigator.share({files:[file],title:'Trade Journal Backup'});
+    } catch(e){ /* user dismissed */ }
+  } else {
+    // Fallback: download
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download='appstate_cache_v2.json'; a.click();
+    URL.revokeObjectURL(url);
+  }
+  toast('Backup saved ☁️');
+}
+
+async function autoBackupIfDue() {
+  const meta=localStorage.getItem(BK_META);
+  if (!meta){await createBackup();return;}
+  const m=JSON.parse(meta);
+  const days=(Date.now()-new Date(m.timestamp).getTime())/(1000*60*60*24);
+  if (days>=6) await createBackup();
+}
+
+async function wipeLocal() {
+  // Only clears IndexedDB — localStorage backup survives
+  _db=null;
+  await new Promise((res,rej)=>{
+    const req=indexedDB.deleteDatabase(DB_NAME);
+    req.onsuccess=res; req.onerror=rej;
+  });
+}
+
+function getBackupInfo() {
+  const meta=localStorage.getItem(BK_META);
+  if (!meta) return null;
+  return JSON.parse(meta);
+}
+
+async function openRestoreModal() {
+  const info=getBackupInfo();
+  const el=document.getElementById('restore-content');
+  const btn=document.getElementById('restore-btn');
+  if (info) {
+    el.innerHTML=`<div class="backup-info">
+      <div style="font-size:9px;letter-spacing:1.5px;color:var(--green);font-weight:700;margin-bottom:6px">BACKUP FOUND</div>
+      <div class="backup-ts">${new Date(info.timestamp).toLocaleString()}</div>
+      <div class="backup-stats">
+        <span class="backup-stat">${info.tradeCount} trades</span>
+        <span class="backup-stat">${info.weekCount} weeks</span>
+        <span class="backup-stat">${info.brokerCount} brokers</span>
+      </div>
+      <div class="backup-warn">This will overwrite any current data on this device.</div>
+    </div>`;
+    btn.style.display='block';
+  } else {
+    el.innerHTML=`<div class="backup-info"><div style="color:var(--text3);font-size:13px;text-align:center">No backup found.<br><br>Tap ☁️ after logging in to create one.</div></div>`;
+    btn.style.display='none';
+  }
+  openModal('restore-modal');
+}
+
+async function doRestore() {
+  const json=localStorage.getItem(BK_KEY);
+  if (!json){alert('No backup found');return;}
+  const data=JSON.parse(json);
+  await wipeLocal();
+  await openDB();
+  for (const b of data.brokers) { const {id,...rest}=b; await dbAdd('brokers',rest); }
+  for (const t of data.trades)  { const {id,...rest}=t; await dbAdd('trades',rest); }
+  for (const w of data.weeks)   {
+    const {id:oldId,...rest}=w;
+    const newId=await dbAdd('weeks',rest);
+    for (const e of data.entries.filter(e=>e.week_id===oldId)) {
+      const {id,...er}=e; await dbAdd('entries',{...er,week_id:newId});
+    }
+  }
+  closeModal('restore-modal');
+  await loadAll();
+  alert(`Restored from backup\n${new Date(data._ts).toLocaleString()}`);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// MODAL HELPERS
+// ══════════════════════════════════════════════════════════════════════════════
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+// Close on overlay tap
+document.querySelectorAll('.modal-bg').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('open'); });
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════════════════════════════════
+function today(){ return new Date().toISOString().split('T')[0]; }
+function fmt(n,d=2){ if(n==null||isNaN(n))return'0'; return Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function fmtL(n) {
+  if(n==null||isNaN(n))return'₹0';
+  const s=n<0?'-':'', a=Math.abs(n);
+  if(a>=10000000) return s+'₹'+fmt(a/10000000)+'Cr';
+  if(a>=100000)   return s+'₹'+fmt(a/100000)+'L';
+  if(a>=1000)     return s+'₹'+fmt(a/1000)+'K';
+  return s+'₹'+fmt(a);
+}
+function toast(msg) {
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;bottom:calc(env(safe-area-inset-bottom)+20px);left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 18px;font-size:12px;font-family:JetBrains Mono,monospace;color:var(--text);z-index:999;white-space:nowrap;animation:toastIn .3s ease';
+  d.textContent=msg;
+  if(!document.getElementById('toast-style')){
+    const s=document.createElement('style');
+    s.id='toast-style';
+    s.textContent='@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}';
+    document.head.appendChild(s);
+  }
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),2500);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// INSTALL BANNER (show if not in standalone mode)
+// ══════════════════════════════════════════════════════════════════════════════
+function dismissBanner(){ localStorage.setItem('banner-dismissed','1'); document.getElementById('install-banner').classList.remove('show'); }
+if (!window.navigator.standalone && !localStorage.getItem('banner-dismissed')) {
+  document.getElementById('install-banner').classList.add('show');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SERVICE WORKER
+// ══════════════════════════════════════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
